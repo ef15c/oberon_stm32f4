@@ -146,6 +146,26 @@ MODULE AOCUtils;
     END
   END sort;
 
+    PROCEDURE sortInt*(VAR A: ARRAY OF INTEGER);
+      VAR L, R, x: INTEGER;
+
+      PROCEDURE sift(VAR A: ARRAY OF INTEGER; L, R: INTEGER);
+        VAR i, j, x: INTEGER;
+      BEGIN j := L; x := A[j];
+        REPEAT i := j; j := 2*j + 1;
+          IF (j+1 < R) & (A[j] > A[j+1]) THEN INC(j) END ;
+          IF (j < R) & (x >= A[j]) THEN A[i] := A[j] END
+        UNTIL (j >= R) OR (x < A[j]);
+        A[i] := x
+      END sift;
+
+    BEGIN L := LEN(A) DIV 2; R := LEN(A); (*heapsort*)
+      WHILE L > 0 DO DEC(L); sift(A, L, R) END ;
+      WHILE R > 0 DO
+        DEC(R); x := A[0]; A[0] := A[R]; A[R] := x; sift(A, L, R)
+      END
+  END sortInt;
+
   PROCEDURE rotQ*(w, h, x, y: INTEGER; VAR rx, ry: INTEGER);
   BEGIN ASSERT((x >= 0) & (x < w)); ASSERT((y >= 0) & (y < h));
     ry := x; rx := h - y - 1;
