@@ -734,7 +734,8 @@ MODULE OM4G; (* N.Wirth, 16.4.2016 / 4.4.2017 / 31.5.2019  Oberon compiler;
 
   PROCEDURE doDivL(VAR x, y: Item; rr: INTEGER);
     VAR xr, ib: INTEGER; yIsVar: BOOLEAN;
-  BEGIN IF x.mode IN {Reg, RegI} THEN xr := x.r ELSE xr := RH END;
+  BEGIN
+    IF x.mode IN {Reg, RegI} THEN xr := x.r ELSE xr := RH END;
     IF (y.mode IN {Reg, RegI}) & (y.r < xr) THEN xr := y.r END;
     IF xr > 0 THEN A.SaveRegs(mcode, xr, frame); OfsPTOS(xr, xr, TRUE) END; RH := 0;
     IF (y.mode IN {Reg, RegI}) & (y.r < 2) THEN
@@ -742,7 +743,7 @@ MODULE OM4G; (* N.Wirth, 16.4.2016 / 4.4.2017 / 31.5.2019  Oberon compiler;
         IF ~(x.r IN {1..3}) THEN ib := 2 ELSIF ~(x.r IN {3..5}) THEN ib := 4 ELSE ib := 6 END
       ELSE ib := 2
       END;
-      (*make room for x*) A.encMOVReg(mcode, ib, y.r); A.encMOVReg(mcode, ib+1, y.r+1); y.r := ib
+      (*make room for x*) A.encMOVReg(mcode, ib+1, y.r+1); A.encMOVReg(mcode, ib, y.r); y.r := ib
     END; (*y register is now out of the way*)
     yIsVar := y.mode # B.Const; load(x); IF RH < x.r + 2 THEN RH := x.r+2 END; (*preserve dividend*)
     convertInt(y, B.longintType); load(y); IF RH < y.r + 2 THEN RH := y.r+2 END; (*preserve divisor*)
