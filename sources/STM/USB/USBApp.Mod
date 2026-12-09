@@ -27,10 +27,10 @@ MODULE USBApp; (*device USB example. CS 14.08.26*)
   END mode;
 
 BEGIN
-
+(*
   Log.SetDebugCbks(Log.DefaultDebug, Log.DefaultString, Log.DefaultInt, Log.DefaultHexVLen,
   Log.DefaultSet, Log.DefaultBuf, Log.DefaultLn);
-
+*)
 END USBApp.
 
 System.DeleteFiles USBApp.sm4 USB.sm4 USBH.sm4 USBHCtlReq.sm4 USBHIoReq.sm4 USBHHal.sm4 HALHCD.sm4 USBHCore.sm4 USBHPipes.sm4 USBHDef.sm4
