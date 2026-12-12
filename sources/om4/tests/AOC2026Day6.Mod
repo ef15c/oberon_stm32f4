@@ -5,18 +5,37 @@ MODULE AOC2026Day6;
     GSIZE = 100; OFFSET = GSIZE DIV 2;
 
   TYPE
-    Neighbour = RECORD id: HALFWORD; dir: BYTE END;
-    Light = RECORD x, y: HALFWORD; up, i, ro: HALFWORD; n: ARRAY 4 OF Neighbour END;
+(*    Neighbour = RECORD id: HALFWORD; dir: BYTE END;*)
+    Light = RECORD x, y: HALFWORD; nn: HALFWORD; n: ARRAY 4 OF HALFWORD END;
     Manual = ARRAY MSIZE*MSIZE OF Light;
     Grid = ARRAY GSIZE, GSIZE OF HALFWORD;
+    Queue = RECORD head, tail: INTEGER; buf: ARRAY 100H OF HALFWORD END;
 
   VAR W: Texts.Writer; G: Grid;
+
+  PROCEDURE next(q: Queue; i: INTEGER): INTEGER;
+  BEGIN INC(i); IF i >= LEN(q.buf) THEN i := 0 END
+    RETURN i
+  END next;
+
+  PROCEDURE offer(VAR q: Queue; v: HALFWORD);
+    VAR n: INTEGER;
+  BEGIN n := next(q, q.head); ASSERT(n # q.tail);
+    q.buf[q.head] := v; q.head := n
+  END offer;
+
+  PROCEDURE poll(VAR q: Queue; VAR v: HALFWORD): BOOLEAN;
+    VAR ne: BOOLEAN;
+  BEGIN ne := FALSE;
+    IF q.tail # q.head THEN ne := TRUE; v := q.buf[q.tail]; q.tail := next(q, q.tail) END
+    RETURN ne
+  END poll;
 
   PROCEDURE add(VAR m: Manual; l0, l1: INTEGER);
     VAR i: INTEGER;
   BEGIN (*Log.DebugInt("l0", l0, 1); Log.DebugInt("l1", l1, 1);*)
-    i := 0; WHILE (i < 4) & (m[l0].n[i].id # 0) & (m[l0].n[i].id # l1) DO INC(i) END;
-    m[l0].n[i].id := l1; m[l0].n[i].dir := i
+    i := 0; WHILE (i < 4) & (m[l0].n[i] # 0) & (m[l0].n[i] # l1) DO INC(i) END;
+    m[l0].n[i] := l1; m[l0].nn := i+1
   END add;
 
   PROCEDURE parse(VAR m: Manual);
@@ -31,130 +50,103 @@ MODULE AOC2026Day6;
     END
   END parse;
 
-  PROCEDURE place(VAR m: Manual);
-    VAR i, x, y: HALFWORD; failed: BOOLEAN; cnt: INTEGER;
+  PROCEDURE place(VAR m: Manual; b, x0, y0: HALFWORD);
+    VAR i, j, k, l, n, d, e, f: HALFWORD; cnt, t: INTEGER; tbpq: Queue; placed: BOOLEAN;
 
-    PROCEDURE restoreParent(VAR m: Manual; VAR i, x, y: HALFWORD);
-      VAR next: HALFWORD;
-    BEGIN
-      next := m[i].up; x := m[next].x; y := m[next].y;
-      i := next
-    END restoreParent;
+    PROCEDURE isNeighbour(m: Manual; a, b: HALFWORD): BOOLEAN;
+      RETURN U.abs(0 + m[a].x - m[b].x) + U.abs(0 + m[a].y - m[b].y) = 1
+    END isNeighbour;
 
-    PROCEDURE tryCurrent(VAR m: Manual; VAR l: Light; VAR i, x, y: HALFWORD);
-      VAR next: HALFWORD; dir: BYTE;
-    BEGIN IF l.i < 4 THEN next := l.n[l.i].id ELSE next := 0 END;
-      IF (next # 0) & (m[next].x = 0) THEN dir := l.n[l.i].dir;
-(*
-        Log.DebugInt("l.i", l.i, 1);
-        Log.DebugInt("try", next, 1);
-        Log.DebugInt("dir", dir, 1)
-*)
-        INC(x, U.DIRECTION4[dir].x); INC(y, U.DIRECTION4[dir].y);
-        ASSERT(x # 0);
-        m[next].up := i; m[next].i := 0;
-        i := next
-      ELSE restoreParent(m, i, x, y);
-(*        Log.DebugInt("up to", i, 1)*)
+    PROCEDURE placeAt(VAR m: Manual; i, x, y: HALFWORD; VAR q:  Queue);
+      VAR j: INTEGER; nb: HALFWORD;
+    BEGIN ASSERT(G[x, y] = 0);
+      G[x, y] := i; m[i].x := x; m[i].y := y;
+      FOR j := 0 TO m[i].nn-1 DO nb := m[i].n[j];
+        IF m[nb].x = 0 THEN (*to be placed*) offer(q, nb)
+        ELSE ASSERT(isNeighbour(m, i, nb))
+        END
       END
-   END  tryCurrent;
+    END placeAt;
 
-    PROCEDURE validDir(n: ARRAY OF Neighbour; j: HALFWORD): BOOLEAN;
-      VAR r: BOOLEAN; i: INTEGER; dir: BYTE;
-    BEGIN r := TRUE; i := 0; dir := n[j].dir;
-      WHILE r & (i < j) DO r := n[i].dir # dir; INC(i) END
-      RETURN r
-    END validDir;
-
-    PROCEDURE freeDir(n: ARRAY OF Neighbour; j, x, y: HALFWORD): BOOLEAN;
-      RETURN validDir(n, j) & (G[x + U.DIRECTION4[n[j].dir].x, y + U.DIRECTION4[n[j].dir].y] = 0)
-    END freeDir;
-
-    PROCEDURE tryNext(VAR m: Manual; VAR l: Light; VAR i, x, y: HALFWORD; VAR failed: BOOLEAN);
-    BEGIN
-      REPEAT INC(l.n[l.i].dir) UNTIL (l.n[l.i].dir > 3) OR freeDir(l.n, l.i, x, y);
-      WHILE (l.i >= l.ro) & (l.i < 4) & (l.n[l.i].dir > 3) DO l.n[l.i].dir := 0; DEC(l.i) END;
-      IF (l.i >= 4) OR (l.i < l.ro) THEN failed := TRUE
-      ELSE failed := FALSE; tryCurrent(m, l, i, x, y)
-      END
-    END tryNext;
-
-    PROCEDURE checkNeighbours(m: Manual; VAR l: Light; x, y: HALFWORD; VAR failed: BOOLEAN);
-      (*check if the light l can be placed in coordinates (x, y) considering the already placed neighbours.
-         The already placed neighbours are moved on top of the array so they will not be affected by the tryNext
-         procedure*)
-      VAR i: INTEGER; id: HALFWORD; t: Neighbour;
-    BEGIN i := 0; l.i := 0; l.ro := 0; failed := FALSE;
-      WHILE ~failed & (i < 4) & (l.n[i].id # 0) DO id := l.n[i].id;
-        IF m[id].x # 0 THEN (*light id is already placed*)
-(*          Log.DebugInt("id", id, 1);*)
-          IF i # l.i THEN (*swap n[i] and n[l.i]*)
-            t := l.n[i]; l.n[i] := l.n[l.i]; l.n[l.i] := t;
-          END;
-          l.n[l.i].dir := 0; failed := TRUE;
-          WHILE failed & (l.n[l.i].dir < 4) DO
-            failed := ~validDir(l.n, l.i) OR (x + U.DIRECTION4[l.n[l.i].dir].x # m[id].x) OR (y + U.DIRECTION4[l.n[l.i].dir].y # m[id].y);
-            IF failed THEN INC(l.n[l.i].dir) END
-          END;
-          INC(l.i)
+  BEGIN CLEAR(G); CLEAR(tbpq); cnt := 0;
+    i := 1;
+    IF b = 0 THEN (*find first light*)
+      WHILE i < MSIZE*MSIZE DO
+        IF m[i].nn = 4 THEN t := 0;
+          FOR j := 0 TO m[i].nn-1 DO INC(t, m[m[i].n[j]].nn) END;
+          IF t > cnt THEN b := i; cnt := t;
+            IF cnt = 16 THEN (*this is the maximum value, stop search*) i := MSIZE*MSIZE END
+          END
         END;
         INC(i)
-      END;
-      l.ro := l.i;
-      (*Log.DebugBool("failed", failed)*)
-    END checkNeighbours;
+      END
+    END;
+    placeAt(m, b, x0, y0, tbpq); (*place first light*)
+    ASSERT(poll(tbpq, i)); placeAt(m, i, x0, y0-1, tbpq); (*place second light to north of the first light*)
 
-  BEGIN CLEAR(G); x := OFFSET; y := OFFSET; cnt := 0;
-    i := 1; WHILE m[i].n[0].id = 0 DO INC(i) END; (*find first light*)
-    m[i].up := 0; m[i].i := 0; failed := FALSE;
-    REPEAT LED(cnt);
-(*       Log.DebugInt("begin loop", i, 1);*)
-      IF failed THEN (*Log.DebugInt("failed", i, 1);*)
-        G[x, y] := 0; m[i].x := 0; m[i].y := 0; m[i].i := 0; m[i].ro := 0; (*unplace*)
-        DEC(cnt);
-(*        Log.DebugInt("unplace", i, 1);*)
-        restoreParent(m, i, x, y); (*go to parent and try next*)
-        tryNext(m, m[i], i, x, y, failed);
-(*          Log.DebugBool("failed", failed)*)
-      ELSIF m[i].x # 0 THEN (*already placed*) failed := FALSE;
-(*        Log.DebugInt("already placed", i, 1);*)
-        INC(m[i].i);
-(*        Log.DebugInt("m[i].i", m[i].i, 1);*)
-        IF m[i].i < 4 THEN
-          m[i].n[m[i].i].dir := 0; (*try to place next neighbour*)
-          tryCurrent(m, m[i], i, x, y)
-        ELSE restoreParent(m, i, x, y);
-(*          Log.DebugInt("up to", i, 1)*)
-        END
-      ELSIF (G[x, y] = 0) & ((m[i].x = 0) OR (m[i].x = x))
-        & ((m[i].y = 0) OR (m[i].y = y)) THEN
-        checkNeighbours(m, m[i], x, y, failed);
-        IF ~failed THEN G[x, y] := i; m[i].x := x; m[i].y := y; (*place light*)
-(*          Log.DebugInt("place", i, 1);
-          Log.DebugInt("x", x, 1); Log.DebugInt("y", y, 1);*)
-          (*try to place neighbours*)
-          tryCurrent(m, m[i], i, x, y);
-          INC(cnt)
-        ELSE
-          (*Log.DebugInt("failed checkNeighbours", i, 1);
-          Log.DebugInt("x", x, 1); Log.DebugInt("y", y, 1);*)
-          restoreParent(m, i, x, y); (*go to parent and try next*)
-          tryNext(m, m[i], i, x, y, failed);
-(*          Log.DebugBool("failed", failed)*)
-        END
-      ELSIF G[x, y] # 0 THEN
-(*        Log.DebugInt("g[x, y]", g[x, y], 1);*)
-        restoreParent(m, i, x, y); (*go to parent and try next*)
-        tryNext(m, m[i], i, x, y, failed)
-      ELSE Log.DebugInt("ELSE", i, 1); ASSERT(FALSE)
-      END;
-(*      Log.DebugInt("end loop", i, 1);*)
-    UNTIL i = 0
+    WHILE poll(tbpq, i) DO (*try to place light i*)
+      IF m[i].x = 0 THEN
+        j := 0; placed := FALSE;
+        REPEAT b := m[i].n[j];
+          IF m[b].x # 0 THEN (*neighbour is placed in the grid*)
+            k := j + 1; (*check if a second neighbour is placed in the grid*)
+            WHILE ~placed & (k < m[i].nn) DO
+              d := m[i].n[k];
+              IF m[d].x # 0 THEN
+                IF m[b].y = m[d].y THEN placeAt(m, i, (m[b].x + m[d].x) DIV 2, m[b].y, tbpq); placed := TRUE
+         (* b - i - d*)
+                ELSIF m[b].x = m[d].x THEN placeAt(m, i, m[b].x, (m[b].y + m[d].y) DIV 2, tbpq); placed := TRUE
+         (* b
+            |
+            i
+            |
+            d*)
+                ELSE 
+         (* b - i
+            |
+            d*)
+                END
+              END;
+              INC(k)
+            END;
+            k := 0; (*check if a sibbling light is placed in the grid*)
+            REPEAT d := m[b].n[k];
+              IF m[d].x # 0 THEN
+                l := 0;
+                REPEAT e := m[i].n[l];
+                  IF e # b THEN (*have i and d a common neighbour other than b?*)
+                    n := 0;
+                    REPEAT f := m[d].n[n];
+                      IF e = f THEN (*have i and d a common neighbour other than b?*)
+                        IF m[b].x = m[d].x THEN
+                          IF G[m[b].x - 1, m[b].y] = 0 THEN placeAt(m, i, m[b].x - 1, m[b].y, tbpq)
+                          ELSE placeAt(m, i, m[b].x + 1, m[b].y, tbpq)
+                          END
+                        ELSIF m[b].y = m[d].y THEN
+                          IF G[m[b].x, m[b].y - 1] = 0 THEN placeAt(m, i, m[b].x, m[b].y - 1, tbpq)
+                          ELSE placeAt(m, i, m[b].x, m[b].y + 1, tbpq)
+                          END
+                        ELSE ASSERT(FALSE)
+                        END; placed := TRUE
+                      END;
+                    INC(n)
+                    UNTIL placed OR (n >= m[d].nn)
+                  END;
+                INC(l)
+                UNTIL placed OR (l >= m[i].nn)
+              END;
+              INC(k)
+            UNTIL placed OR (k >= m[b].nn);
+          END;
+          INC(j)
+        UNTIL placed OR (j >= m[i].nn)
+      END
+    END
   END place;
 
   PROCEDURE part1*;
     VAR m: Manual; minx, miny, maxx, maxy, x, y: INTEGER;
-  BEGIN parse(m); place(m); minx := GSIZE; miny := GSIZE; maxx := 0; maxy := 0;
+  BEGIN parse(m); place(m, 0, OFFSET, OFFSET); minx := GSIZE; miny := GSIZE; maxx := 0; maxy := 0;
     FOR x := 0 TO GSIZE-1 DO
       FOR y := 0 TO GSIZE-1 DO
         IF G[x, y] # 0 THEN
@@ -173,8 +165,20 @@ MODULE AOC2026Day6;
 
   PROCEDURE part2*;
     VAR m: Manual;
-  BEGIN parse(m);
-    Texts.WriteString(W, "Partie 2: ? = "); Texts.WriteInt(W, -1, 1); Texts.WriteLn(W);
+
+    PROCEDURE print(m: Manual; i: HALFWORD);
+
+      PROCEDURE flipX(x: HALFWORD): HALFWORD;
+        RETURN 2M*47 - x
+      END flipX;
+
+    BEGIN
+      Texts.WriteString(W, "Partie 2: coords of light "); Texts.WriteInt(W, i, 1);
+      Texts.WriteString(W, " = "); Texts.WriteInt(W, flipX(m[i].x), 1);
+      Texts.Write(W, ","); Texts.WriteInt(W, m[i].y, 1); Texts.WriteLn(W);
+    END print;
+
+  BEGIN parse(m); place(m, 1, 47, 30); print(m, 1); print(m, 2); print(m, 3); print(m, 2026);
     Texts.Append(Oberon.Log, W.buf)
   END part2;
 
@@ -186,6 +190,7 @@ Oberon.Batch
   System.Free AOC2026Day6 AOCUtils~
 ~
 
+Partie 1: ID in the middle = 6
 AOC2026Day6.part1
 7-8
 6-9,8
@@ -196,26 +201,13 @@ AOC2026Day6.part1
 8-3
 ~
 
-   20 21 22 23 24 25 26
-20                  
-21                  
-22          4  9  2  
-23          1  6  5  
-24          3  8    7     
-25                  
-26                  
-
-AOC2026Day6.part2
-~
-
-4 9 2
-1 6 5
-3 8 7
-
-
-AOC2026Day6.part2
-Partie 1: ID in the middle = 1448 too high
+Partie 1: ID in the middle = 1352
 AOC2026Day6.part1
+Partie 2: coords of light 1 = 47,30
+Partie 2: coords of light 2 = 29,59
+Partie 2: coords of light 3 = 56,35
+Partie 2: coords of light 2026 = 34,55
+AOC2026Day6.part2
 1497-1604,1463,36
 1534-805,846
 41-1061,461
