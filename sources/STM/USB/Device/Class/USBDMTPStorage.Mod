@@ -198,6 +198,7 @@ MODULE USBDMTPStorage;
     ELSIF op = O.OP_SEND_OBJECT_INFO THEN O.SendObjectInfo(dev); hmtp.TransactionPhase := O.DATA_OUT_PHASE
     ELSIF op = O.OP_SEND_OBJECT THEN O.SendObject(dev); hmtp.TransactionPhase := O.DATA_OUT_PHASE
     ELSIF op = O.OP_DELETE_OBJECT THEN O.DeleteObject(dev)
+    ELSIF op = O.OP_SET_OBJECT_PROP_VALUE THEN O.SetObjectPropValue(dev); hmtp.TransactionPhase := O.DATA_OUT_PHASE
     ELSE O.ProcessOp(dev)
     END
   END DecodeOperations;

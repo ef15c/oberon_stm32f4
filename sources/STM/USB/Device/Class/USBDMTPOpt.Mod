@@ -415,6 +415,7 @@ MODULE USBDMTPOpt;
     RESPONSE_TRANSACTION_CANCELLED* = 201FH;
     RESPONSE_SPECIFICATION_OF_DESTINATION_UNSUPPORTED* = 2020H;
     RESPONSE_INVALID_OBJECT_PROP_CODE* = 0A801H;
+    RESPONSE_INVALID_OBJECT_PROP_VALUE* = 0A803H;
     RESPONSE_INVALID_DATASET* = 0A806H;
     RESPONSE_SPECIFICATION_BY_GROUP_UNSUPPORTED* = 0A807H;
     RESPONSE_OBJECT_PROP_NOT_SUPPORTED* = 0A80AH;
@@ -487,6 +488,7 @@ MODULE USBDMTPOpt;
       ProcessSendObjectInfoCommand*: PROCEDURE(sid, poh: INTEGER): HALFWORD;
       ProcessSendObjectCommand*: PROCEDURE(): HALFWORD;
       DeleteObject*: PROCEDURE(oh, ofc: INTEGER): HALFWORD;
+      ProcessSetObjectPropValueCommand*: PROCEDURE(oh, opc: INTEGER): HALFWORD;
       Cancel*: PROCEDURE(Phase: INTEGER);
       PutVendorExtension*, PutDeviceOpsSupported*, PutDeviceEventsSupported*,
       PutDevicePropsSupported*, PutDeviceCaptureFormatsSupported*, PutDevicePlaybackFormatsSupported*,
@@ -924,7 +926,6 @@ MODULE USBDMTPOpt;
     ELSIF op = OP_GET_OBJECT_PROPLIST THEN Get_ObjectPropList(dev, uif, hmtp)
     ELSIF op = OP_GET_OBJECT_PROP_VALUE THEN Get_ObjectPropValue(uif, hmtp)
     ELSIF op = OP_GET_OBJECT THEN hmtp.Response.code := Get_Object(dev, uif, hmtp)
-    ELSIF op = OP_SEND_OBJECT_INFO THEN hmtp.TransactionPhase := DATA_OUT_PHASE
     ELSIF op = OP_GET_DEVICE_PROP_VALUE THEN uif.PutDevicePropValue(d, hmtp.ReqOp.Params[0])
     ELSE hmtp.Response.code := RESPONSE_OPERATION_NOT_SUPPORTED;
       Log.Error("Unhandled op: "); Log.ErrorHexVLen(op, 4, FALSE); Log.ErrorLn; Log.Flush
@@ -1005,6 +1006,19 @@ MODULE USBDMTPOpt;
     uif := dev.UserData[dev.classId](UserIf);
     hmtp.Response.code := uif.DeleteObject(hmtp.ReqOp.Params[0], hmtp.ReqOp.Params[1])
   END DeleteObject;
+
+  (**
+  * @brief  USBD_MTP_OPT_SetObjectPropValue
+  *         Set the value of an object property from on the MTP device
+  * @param  pdev: device instance
+  * @retval None
+  *)
+  PROCEDURE SetObjectPropValue*(dev: DDef.Handle);
+    VAR hmtp!: Handle; uif!: UserIf;
+  BEGIN hmtp := dev.ClassDataCmsit[dev.classId](Handle);
+    uif := dev.UserData[dev.classId](UserIf);
+    hmtp.Response.code := uif.ProcessSetObjectPropValueCommand(hmtp.ReqOp.Params[0], hmtp.ReqOp.Params[1])
+  END SetObjectPropValue;
 
 BEGIN fn := NewString(); dm := NewString();
 END USBDMTPOpt.

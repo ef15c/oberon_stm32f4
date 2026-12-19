@@ -23,6 +23,7 @@ MODULE USBDMTPOberon;
     ohl: HandleList; (*the list of the address of all files in the Oberon filesystem*)
     lohl: HandleList; idx: INTEGER; (*working variables for the file addresses list procedure*)
     FR, FW: Files.File; RR, RW: Files.Rider; (*for retrieving or storing object content*)
+    fn: FileDir.FileName;
 
   PROCEDURE PutNextDataNone(dev: Def.Handle; d: Def.Buffer);
   BEGIN d.length := 0
@@ -517,6 +518,39 @@ MODULE USBDMTPOberon;
     RETURN ret
   END DeleteObject;
 
+  PROCEDURE ReceiveObjectPropValueData(d: Def.Buffer; tid: INTEGER; VAR rsp: O.ParamContainer);
+    VAR nfn: FileDir.FileName; res: INTEGER;
+  BEGIN
+    Log.Debug("object info container, length: "); Log.DebugInt(d.length, 1);
+    Log.DebugString(", size: "); Log.DebugInt(d.size, 1);
+    Log.DebugLn;
+    IF rsp.code = O.RESPONSE_OK THEN ASSERT(d.length < d.size); (*expect that object info fits in one packet*)
+      d.index := 4;
+      IF Def.GetHalfword(d) # O.CONT_TYPE_DATA THEN rsp.code := O.RESPONSE_INVALID_DATASET
+      ELSIF Def.GetHalfword(d) # O.OP_SET_OBJECT_PROP_VALUE THEN rsp.code := O.RESPONSE_INVALID_DATASET
+      ELSIF Def.GetInteger(d) # tid THEN rsp.code := O.RESPONSE_INVALID_TRANSACTION_ID
+      ELSIF ~O.GetString(d, nfn) THEN rsp.code := O.RESPONSE_INVALID_OBJECT_PROP_VALUE
+      ELSE Files.Rename(fn, nfn, res); fn := "";
+        IF res # 0 THEN rsp.code := O.RESPONSE_ACCESS_DENIED END
+      END
+    END;
+    Log.Debug("response code: "); Log.DebugHexVLen(rsp.code, 4, FALSE); Log.DebugLn;
+    fops(O.UserIf).ReceiveNextData := ReceiveNextDataUndefined (*no more data*)
+  END ReceiveObjectPropValueData;
+
+  PROCEDURE ProcessSetObjectPropValueCommand(oh, opc: INTEGER): HALFWORD;
+    VAR ret: HALFWORD; fh: FileDir.FileHeader;
+  BEGIN ret := O.RESPONSE_OK;
+    Log.Debug("SetObjectPropValue, oh: "); Log.DebugInt(oh, 1); Log.DebugLn;
+    Log.Debug("opc: "); Log.DebugHexVLen(opc, 4, FALSE); Log.DebugLn;
+    IF opc # O.OB_PROP_OBJ_FILE_NAME THEN ret := O.RESPONSE_INVALID_OBJECT_PROP_CODE
+    ELSE ret := GetFileHeader(oh, fh)
+    END;
+    IF ret = O.RESPONSE_OK THEN fn := fh.name; Log.Debug("fn: "); Log.DebugString(fn); Log.DebugLn END;
+    fops(O.UserIf).ReceiveNextData := ReceiveObjectPropValueData
+    RETURN ret
+  END ProcessSetObjectPropValueCommand;
+
   PROCEDURE PutObjectStorageId(d: Def.Buffer; oh: INTEGER);
   BEGIN Def.PutInteger(d, STORAGE_ID)
   END PutObjectStorageId;
@@ -669,6 +703,7 @@ MODULE USBDMTPOberon;
     u.ProcessSendObjectInfoCommand := ProcessSendObjectInfoCommand;
     u.ProcessSendObjectCommand := ProcessSendObjectCommand;
     u.DeleteObject := DeleteObject;
+    u.ProcessSetObjectPropValueCommand := ProcessSetObjectPropValueCommand;
     u.Cancel := Cancel;
     u.PutVendorExtension := PutVendorExtension;
     u.PutDeviceOpsSupported := PutDeviceOpsSupported;
