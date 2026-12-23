@@ -50,9 +50,18 @@ MODULE PriorityQueue;
   BEGIN INC(q.count); SiftUp(q, q.count - 1)
   END Enqueue;
 
+  PROCEDURE UpdatePriority*(VAR q: Queue; x: INTEGER);
+  BEGIN
+    IF (x > 0) & (q.GetPriority(x) < q.GetPriority((x - 1) DIV 2)) THEN
+      SiftUp(q, x)
+    ELSE SiftDown(q, x)
+    END
+  END UpdatePriority;
+
   (* Removes the item located at the given index. *)
   PROCEDURE Remove*(VAR q: Queue; x: INTEGER);
-  BEGIN DEC(q.count); q.Copy(q.count, x); SiftDown(q, x)
+  BEGIN DEC(q.count);
+    IF x < q.count THEN q.Copy(q.count, x); UpdatePriority(q, x) END
   END Remove;
 
   (* Removes the highest-priority (lowest key) item. *)
