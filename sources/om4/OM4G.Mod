@@ -19,7 +19,7 @@ MODULE OM4G; (* N.Wirth, 16.4.2016 / 4.4.2017 / 31.5.2019  Oberon compiler;
     mode*: INTEGER;
     type*: B.Type;
     a*: LONGINT; b*, r*: INTEGER;
-    rdo*, dip*: BOOLEAN  (*read only, dereference in place*)
+    rdo*, dip*, ptr: BOOLEAN  (*read only, dereference in place, came from pointer*)
   END ;
 
   (* Item forms and meaning of fields:
@@ -346,16 +346,16 @@ MODULE OM4G; (* N.Wirth, 16.4.2016 / 4.4.2017 / 31.5.2019  Oberon compiler;
   (* Items: Conversion from constants or from Objects on the Heap to Items on the Stack*)
 
   PROCEDURE MakeConstItem*(VAR x: Item; typ: B.Type; val: LONGINT);
-  BEGIN x.mode := B.Const; x.type := typ; x.a := val; x.dip := FALSE
+  BEGIN CLEAR(x); x.mode := B.Const; x.type := typ; x.a := val
   END MakeConstItem;
 
   PROCEDURE MakeRealItem*(VAR x: Item; val: REAL);
-  BEGIN x.mode := B.Const; x.type := B.realType; x.a := SYSTEM.VAL(INTEGER, val); x.dip := FALSE
+  BEGIN CLEAR(x); x.mode := B.Const; x.type := B.realType; x.a := SYSTEM.VAL(INTEGER, val)
   END MakeRealItem;
 
   PROCEDURE MakeStringItem*(VAR x: Item); (*copies string from OM4S-buffer to OM4G-string array*)
     VAR i, len: INTEGER;
-  BEGIN len := S.slen; x.mode := B.Const; x.type := B.strType; x.a := strx; x.r := 0; x.b := len; i := 0; x.dip := FALSE;
+  BEGIN CLEAR(x); len := S.slen; x.mode := B.Const; x.type := B.strType; x.a := strx; x.r := 0; x.b := len; i := 0;
     IF strx + len + 4 < maxStrx THEN
       WHILE len > 0 DO str.a[strx] := S.str[i]; INC(strx); INC(i); DEC(len) END ;
       WHILE strx MOD 4 # 0 DO str.a[strx] := 0X; INC(strx) END
@@ -364,7 +364,7 @@ MODULE OM4G; (* N.Wirth, 16.4.2016 / 4.4.2017 / 31.5.2019  Oberon compiler;
   END MakeStringItem;
 
   PROCEDURE MakeItem*(VAR x: Item; y: B.Object; curlev: INTEGER);
-  BEGIN x.mode := y.class; x.type := y.type; x.a := y.val; x.b := 0; x.rdo := y.rdo; x.r := y.lev; x.dip :=FALSE;
+  BEGIN CLEAR(x); x.mode := y.class; x.type := y.type; x.a := y.val; x.b := 0; x.rdo := y.rdo; x.r := y.lev;
     IF (y.class = B.Const) & (y.type.form = B.String) THEN
       x.a := y.val MOD 10000H; x.b := y.val DIV 10000H MOD 10000H (*len*)
     END;
@@ -450,7 +450,7 @@ MODULE OM4G; (* N.Wirth, 16.4.2016 / 4.4.2017 / 31.5.2019  Oberon compiler;
   BEGIN
     IF x.mode IN {B.Var, B.Par, RegI} THEN load(x)
     ELSIF x.mode # Reg THEN S.Mark("bad mode in DeRef") END;
-    x.mode := RegI; x.a := 0; x.b := 0
+    x.mode := RegI; x.a := 0; x.b := 0; x.ptr := TRUE
   END DeRef;
 
   PROCEDURE Q(T: B.Type; VAR ccw: INTEGER);
@@ -1123,6 +1123,7 @@ MODULE OM4G; (* N.Wirth, 16.4.2016 / 4.4.2017 / 31.5.2019  Oberon compiler;
     ELSIF (ftype.form = B.Record) & check THEN
       IF xmd = B.Par THEN
         A.encMemImm32(mcode, A.LDR, RH, SP, RH, x.a+4+frame); incR 
+      ELSIF x.ptr THEN A.encMemImm32(mcode, A.LDR, RH, x.r, RH, -8); incR
       ELSE loadTypTagAdr(x.type)
       END
     END

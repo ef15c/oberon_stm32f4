@@ -272,12 +272,12 @@ MODULE OM4S; (* NW 19.9.93 / 15.3.2017  Scanner in Oberon-07*)
           IF ch = "=" THEN Texts.Read(R, ch); sym := geq ELSE sym := gtr END
         ELSE (* ? @ *) Texts.Read(R, ch); sym := null
         END
-      ELSIF ch < "[" THEN Identifier(sym)
+      ELSIF (ch = "_") OR (ch < "[") THEN Identifier(sym)
       ELSIF ch < "a" THEN
         IF ch = "[" THEN sym := lbrak
         ELSIF ch = "]" THEN  sym := rbrak
         ELSIF ch = "^" THEN sym := arrow
-        ELSE (* _ ` *) sym := null
+        ELSE (*  ` *) sym := null
         END ;
         Texts.Read(R, ch)
       ELSIF ch < "{" THEN Identifier(sym) ELSE
