@@ -1,5 +1,5 @@
 MODULE AOCUtils;
-  IMPORT Texts;
+  IMPORT Kernel, Texts;
 
   CONST LONG_MAX* = LSL(1L, 63) - 1; BYTE_MAX* = LSL(1, 8);
     NORTH* = 0; EAST* = 1; SOUTH* = 2; WEST* = 3;
@@ -9,7 +9,11 @@ MODULE AOCUtils;
     List* = POINTER TO ListDesc;
     ListDesc* = RECORD n*: LONGINT; next*: List END;
 
-  VAR DIRECTION4*: ARRAY 4 OF Vector;
+  VAR DIRECTION4*: ARRAY 4 OF Vector; heaplimit*: INTEGER;
+
+  PROCEDURE checkHeapLimit*;
+  BEGIN ASSERT(Kernel.allocated <= heaplimit)
+  END  checkHeapLimit;
 
   PROCEDURE ilog10*(x: LONGINT): INTEGER;
   (** Calculer le logarithme en base 10 d'un entier *)
@@ -110,12 +114,16 @@ MODULE AOCUtils;
     RETURN  toIntOfs(c, 0)
   END toInt;
 
-  PROCEDURE toString*(x: LONGINT; VAR s: ARRAY OF CHAR);
+  PROCEDURE baseToString*(x: LONGINT; base: INTEGER; VAR s: ARRAY OF CHAR);
     VAR i, j, l: INTEGER; c: CHAR;
   BEGIN ASSERT(x >= 0);
     l := 0;
-    REPEAT s[l] := CHR(ORD("0") + x MOD 10); x := x DIV 10; INC(l) UNTIL x = 0; s[l] := 0X;
+    REPEAT s[l] := CHR(ORD("0") + x MOD base); x := x DIV base; INC(l) UNTIL x = 0; s[l] := 0X;
     i := 0; j := l - 1; WHILE i < j DO c := s[i]; s[i] := s[j]; s[j] := c; INC(i); DEC(j) END; (*reverse digits*)
+  END baseToString;
+
+  PROCEDURE toString*(x: LONGINT; VAR s: ARRAY OF CHAR);
+  BEGIN baseToString(x, 10, s)
   END toString;
 
   PROCEDURE AppendIntToString*(VAR s: ARRAY OF CHAR; n: INTEGER);
@@ -213,6 +221,7 @@ BEGIN DIRECTION4[NORTH].x := 0; DIRECTION4[NORTH].y := -1;
   DIRECTION4[EAST].x := 1; DIRECTION4[EAST].y := 0;
   DIRECTION4[SOUTH].x := 0; DIRECTION4[SOUTH].y := 1;
   DIRECTION4[WEST].x := -1; DIRECTION4[WEST].y := 0;
+  heaplimit := (Kernel.heapLim - Kernel.heapOrg)*3 DIV 4
 END AOCUtils.
 
 Oberon.Batch
