@@ -84,7 +84,7 @@ MODULE UTHash;
       tbl: Table;
       prev, (* prev element in app order  *) next (* next element in app order *): Hash;
       prev_in_bkt (* previous element in bucket order *), next_in_bkt (* next element in bucket order *): Hash;
-      keylen (* enclosing struct's key len *), hashv (* result of hash-fcn(key) *): INTEGER
+      hashv (* result of hash-fcn(key) *): INTEGER
     END;
 
     HashDesc* = RECORD hh: Handle END;
@@ -120,13 +120,13 @@ MODULE UTHash;
     IF head # NIL THEN tbl := head.hh.tbl;
       CASE tbl OF
         Table1: hf_bkt := hashval MOD LEN(tbl.buckets);
-          out := FIND_IN_BKT(tbl, tbl.buckets[_hf_bkt], key, hashval, isEqual)
+          out := FIND_IN_BKT(tbl, tbl.buckets[hf_bkt], key, hashval, isEqual)
       | Table2: hf_bkt := hashval MOD LEN(tbl.buckets);
-          out := FIND_IN_BKT(tbl, tbl.buckets[_hf_bkt], key, hashval, isEqual)
+          out := FIND_IN_BKT(tbl, tbl.buckets[hf_bkt], key, hashval, isEqual)
       | Table3: hf_bkt := hashval MOD LEN(tbl.buckets);
-          out := FIND_IN_BKT(tbl, tbl.buckets[_hf_bkt], key, hashval, isEqual)
+          out := FIND_IN_BKT(tbl, tbl.buckets[hf_bkt], key, hashval, isEqual)
       | Table4: hf_bkt := hashval MOD LEN(tbl.buckets);
-          out := FIND_IN_BKT(tbl, tbl.buckets[_hf_bkt], key, hashval, isEqual)
+          out := FIND_IN_BKT(tbl, tbl.buckets[hf_bkt], key, hashval, isEqual)
       | Table: ASSERT(FALSE)
       END
     END
@@ -295,7 +295,8 @@ MODULE UTHash;
       FOR i := 0 TO LEN(bkts)-1 DO he_t := SYSTEM.VAL(Hash, bkts[i].head);
         WHILE he_t # NIL DO he_nxt := he_t.hh.next_in_bkt;
           he_bkt := he_t.hh.hashv MOD LEN(newBkts);
-          addToNewBucket(newTbl, he_t, newBkts[_he_bkt]);
+          IF he_bkt < 0 THEN INC(he_bkt, LEN(newBkts)) END;
+          addToNewBucket(newTbl, he_t, newBkts[he_bkt]);
           he_t := he_nxt
         END; bkts[i].head := 0; bkts[i].count := 0; bkts[i].expand_mult := 0
       END;
