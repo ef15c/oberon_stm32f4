@@ -1,5 +1,5 @@
 MODULE Input; (*NW 5.10.86 / 15.11.90 Ceres-2; PDR 21.4.12 / NW 15.5.2013 Ceres-4*)
-(* C. Schoffit: adapted to french keyboard layout *)
+(* CS 10.05.24 *)
   IMPORT SYSTEM, Kernel, PS2;
     
   VAR kbdCode: BYTE; (*last keyboard code read*)
@@ -55,7 +55,7 @@ MODULE Input; (*NW 5.10.86 / 15.11.90 Ceres-2; PDR 21.4.12 / NW 15.5.2013 Ceres-
   END Read;
 
   PROCEDURE Mouse*(VAR keys: SET; VAR x, y, z: INTEGER);
-  BEGIN keys := SYSTEM.VAL(SET, mkb.MD DIV 1000000H MOD 8);
+  BEGIN keys := TOSET(mkb.MD DIV 1000000H MOD 8);
     x := mkb.MD MOD 1000H; y := (mkb.MD DIV 1000H) MOD 1000H;
     z := mkb.z
   END Mouse;

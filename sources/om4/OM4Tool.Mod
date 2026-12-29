@@ -134,7 +134,7 @@ MODULE OM4Tool;  (*NW 18.2.2013*)
       D.opcode(W, c, i, base)
     ELSE b1 := c[i+1]; b2 := c[i]; INC(i, 2); b3 := c[i+1]; b4 := c[i]; INC(i, 2);
       IF ext = 1 THEN (*Get lower 16-bits of address of the object*)
-        op := SYSTEM.VAL(SET, 0+b4+100H*(b3+100H*(b2+100H*b1)));
+        op := TOSET(0+b4+100H*(b3+100H*(b2+100H*b1)));
         Texts.WriteHex(W, ORD(op)); Texts.Write(W, 9X);
         RdG := b1 DIV ORD({4}); mno := b1 MOD ORD({4});
         D.WriteOp(W, op, "MOV", FALSE, FALSE); D.WriteReg(W, RdG); Texts.WriteString(W, " lower 16-bits base(");
@@ -142,7 +142,7 @@ MODULE OM4Tool;  (*NW 18.2.2013*)
         next := i-4 - (b4 + 100H*(b3 + 100H*b2))*ORD({1});
         Texts.WriteHex(W, next)
       ELSIF ext IN {2, 4} THEN (*Get higher 16-bits of address of the object*)
-        op := SYSTEM.VAL(SET, 0+b4+100H*(b3+100H*(b2+100H*b1)));
+        op := TOSET(0+b4+100H*(b3+100H*(b2+100H*b1)));
         Texts.WriteHex(W, ORD(op)); Texts.Write(W, 9X);
         D.WriteOp(W, op, "MOVT", FALSE, FALSE); D.WriteReg(W, RdG);
         Texts.WriteString(W, " higher 16-bits ");
@@ -156,7 +156,7 @@ MODULE OM4Tool;  (*NW 18.2.2013*)
           IF ODD(b3) THEN Texts.WriteString(W, " Prog based") END
         END
       ELSIF ext = 3 THEN (*BL Call external procedure*)
-        op := SYSTEM.VAL(SET, 0+b4+100H*(b3+100H*(b2+100H*b1)));
+        op := TOSET(0+b4+100H*(b3+100H*(b2+100H*b1)));
         Texts.WriteHex(W, ORD(op)); Texts.Write(W, 9X);
         mno := b1 DIV ORD({4}); proc := b1 MOD ORD({4})*ORD({4}) + b2 DIV ORD({4});
         D.WriteOp(W, op, "BL", FALSE, FALSE); Texts.WriteString(W, " Mod("); Texts.WriteInt(W, mno, 3);

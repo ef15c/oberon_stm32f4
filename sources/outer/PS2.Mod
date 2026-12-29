@@ -52,7 +52,7 @@ MODULE PS2; (*PS/2 Mouse and keyboard driver*)
       END;
       dev.buf.buffer[dev.buf.head] := dev.dataIn; INC(dev.buf.head);
       IF dev.buf.head >= dev.mouseReportSize THEN (*Process Report*)
-        dev.buf.head := 0; flags := SYSTEM.VAL(SET, 0+dev.buf.buffer[0]);
+        dev.buf.head := 0; flags := TOSET(0+dev.buf.buffer[0]);
         IF flags*{XO, YO, MBO} = {MBO} THEN (*No overflow*)
           x := mkb.MD MOD 1000H; y := LSR(mkb.MD, 12) MOD 1000H;
           dx := dev.buf.buffer[1]; dy := dev.buf.buffer[2]; IF dev.haveWheel THEN dz := dev.buf.buffer[3] MOD 10H END;

@@ -13,7 +13,7 @@ MODULE DMA;
     IF size = 1 THEN msize := {} ELSIF size = 2 THEN msize := {0} ELSIF size = 4 THEN msize := {1} END;
     REPEAT SYSTEM.GET(s7En, en) UNTIL en = 0; (*Wait until previous transfer is complete*)
 
-    SYSTEM.PUT(STREAM7_BASE + BSP.SxCR, LSL(SYSTEM.VAL(SET, 1), BSP.CHSEL) + LSL(BSP.INCR4, BSP.MBURST) +
+    SYSTEM.PUT(STREAM7_BASE + BSP.SxCR, LSL(TOSET(1), BSP.CHSEL) + LSL(BSP.INCR4, BSP.MBURST) +
       LSL(BSP.INCR4, BSP.PBURST) + LSL(msize, BSP.MSIZE) + LSL(msize, BSP.PSIZE) + BSP.MINCm + BSP.PINCm +
       BSP.MEMORY_TO_MEMORY);
 
@@ -36,7 +36,7 @@ MODULE DMA;
     IF size = 1 THEN msize := {} ELSIF size = 2 THEN msize := {0} ELSIF size = 4 THEN msize := {1} END;
     REPEAT SYSTEM.GET(s7En, en) UNTIL en = 0; (*Wait until previous transfer is complete*)
 
-    SYSTEM.PUT(STREAM7_BASE + BSP.SxCR, LSL(SYSTEM.VAL(SET, 1), BSP.CHSEL) + LSL(BSP.INCR4, BSP.MBURST) +
+    SYSTEM.PUT(STREAM7_BASE + BSP.SxCR, LSL(TOSET(1), BSP.CHSEL) + LSL(BSP.INCR4, BSP.MBURST) +
       LSL(BSP.INCR4, BSP.PBURST) + LSL(msize, BSP.MSIZE) + LSL(msize, BSP.PSIZE) + BSP.MINCm +
       BSP.MEMORY_TO_MEMORY);
     SYSTEM.PUT(STREAM7_BASE + BSP.SxFCR, BSP.DMDISm + BSP.FULL_FIFO);

@@ -571,7 +571,7 @@ MODULE OM4D;  (*CortexM4 Disassembler C. Schoffit 12/11/2023*)
     t := b1 DIV ORD({3}); 
     IF t >= 01DH THEN (*32-bit instruction*)
       b3 := c[i+1]; b4 := c[i]; INC(i, 2);
-      op := SYSTEM.VAL(SET, 0+b4+100H*(b3+100H*(b2+100H*b1)));
+      op := TOSET(0+b4+100H*(b3+100H*(b2+100H*b1)));
       Texts.WriteHex(W, ORD(op)); Texts.Write(W, 9X);
       IF op*T32MSK4 = DataProcModImm THEN
         (* T32MSK4 10 x0xxxxx 0: Data processing (modified immediate) on page A5-138*)
@@ -1250,7 +1250,7 @@ MODULE OM4D;  (*CortexM4 Disassembler C. Schoffit 12/11/2023*)
         END
       ELSE Texts.WriteString(W, "TODO other 32-bit thumb instruction")
       END
-    ELSE op := SYSTEM.VAL(SET, 0+b2+100H*b1);
+    ELSE op := TOSET(0+b2+100H*b1);
       Texts.WriteString(W, "    "); Texts.WriteHexVLen(W, ORD(op), 4, FALSE); Texts.Write(W, 9X);
       IF op*T16MSK2 = SpecDataBrEx THEN
         (*T16MSK2 010001: Special data instructions and branch and exchange on page A5-132*)

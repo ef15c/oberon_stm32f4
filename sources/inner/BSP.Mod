@@ -94,9 +94,9 @@ MODULE BSP; (*CS 06.03.24 STM32F429I-DISCO Oberon base board abstraction*)
     SDCMR* = 10H;
       MRD* = 9; NRFS* = 5; CBT1* = 4; CBT2* = 3; MODEm* = {0..2};
       MRDm* = {MRD..MRD+12}; NRFSm* = {NRFS..NRFS+3}; 
-      CMD_NORMAL_MODE* = {}; CMD_CLK_CONF_ENABLE* = SYSTEM.VAL(SET, 1); CMD_PALL* = SYSTEM.VAL(SET, 2);
-      CMD_AUTOREFRESH_MODE* = SYSTEM.VAL(SET, 3); CMD_LOAD_MODE* = SYSTEM.VAL(SET, 4); CMD_SELFREFRESH_MODE* = SYSTEM.VAL(SET, 5);
-      CMD_POWERDOWN_MODE* = SYSTEM.VAL(SET, 6);
+      CMD_NORMAL_MODE* = {}; CMD_CLK_CONF_ENABLE* = TOSET(1); CMD_PALL* = TOSET(2);
+      CMD_AUTOREFRESH_MODE* = TOSET(3); CMD_LOAD_MODE* = TOSET(4); CMD_SELFREFRESH_MODE* = TOSET(5);
+      CMD_POWERDOWN_MODE* = TOSET(6);
     SDRTR* = 14H;
       REIE* = 0; COUNT* = 1; CRE* = 0;
      COUNTm* = {COUNT..COUNT+12};
@@ -594,11 +594,11 @@ MODULE BSP; (*CS 06.03.24 STM32F429I-DISCO Oberon base board abstraction*)
     configureGPIO(GPIOB, maskB_1b, maskB_2b, maskB_4bl, {},
       LSL(AF_MODE, NRF24L01P_SCKPin*2) + LSL(AF_MODE, NRF24L01P_MISOPin*2) + LSL(OUTPUT_MODE, NRF24L01P_CSPin*2),
       LSL(MEDIUM_SPEED, NRF24L01P_SCKPin*2) + LSL(MEDIUM_SPEED, NRF24L01P_MISOPin*2), {}, {},
-      LSL(SYSTEM.VAL(SET, 6), NRF24L01P_SCKPin*4) + LSL(SYSTEM.VAL(SET, 6), NRF24L01P_MISOPin*4) (*AF6*), {});
+      LSL(TOSET(6), NRF24L01P_SCKPin*4) + LSL(TOSET(6), NRF24L01P_MISOPin*4) (*AF6*), {});
     configureGPIO(GPIOD, maskD_1b, maskD_2b, maskD_4bl, {},
       LSL(AF_MODE, NRF24L01P_MOSIPin*2),
       LSL(MEDIUM_SPEED, NRF24L01P_MOSIPin*2), {}, {},
-      LSL(SYSTEM.VAL(SET, 5), NRF24L01P_MOSIPin*4), {}); (*AF5: MOSI*)
+      LSL(TOSET(5), NRF24L01P_MOSIPin*4), {}); (*AF5: MOSI*)
     configureGPIO(GPIOG, maskG_1b, maskG_2b, {}, maskG_4bh,
       LSL(OUTPUT_MODE, NRF24L01P_CEPin*2), {}, {}, {}, {}, {});
   END NRF_initGPIOs;
@@ -608,7 +608,7 @@ MODULE BSP; (*CS 06.03.24 STM32F429I-DISCO Oberon base board abstraction*)
       mask_1b = {UART_RXPin, UART_TXPin};
       mask_2b = LSL(MASK2, UART_RXPin*2) + LSL(MASK2, UART_TXPin*2);
       mask_4b = LSL(MASK4, UART_RXPin MOD 8*4) + LSL(MASK4, UART_TXPin MOD 8*4);
-      af =  LSL(SYSTEM.VAL(SET, 7), UART_RXPin MOD 8*4) + LSL(SYSTEM.VAL(SET, 7), UART_TXPin MOD 8*4); (*AF7*)
+      af =  LSL(TOSET(7), UART_RXPin MOD 8*4) + LSL(TOSET(7), UART_TXPin MOD 8*4); (*AF7*)
       afm = LSL(AF_MODE, UART_RXPin*2) + LSL(AF_MODE, UART_TXPin*2);
     VAR en: BYTE;
   BEGIN SYSTEM.PUT(gpioaEn, TRUE); SYSTEM.GET(gpioaEn, en); (*delay*)
@@ -660,28 +660,28 @@ MODULE BSP; (*CS 06.03.24 STM32F429I-DISCO Oberon base board abstraction*)
       LSL(AF_MODE, 3*2) + LSL(AF_MODE, 4*2) + LSL(AF_MODE, 6*2) + LSL(AF_MODE, 11*2) + LSL(AF_MODE, 12*2), (*PA3, 4, 6, 11 and 12 in AF_Mode*)
       LSL(HIGH_SPEED, 3*2) + LSL(HIGH_SPEED, 4*2) + LSL(HIGH_SPEED, 6*2) + LSL(HIGH_SPEED, 11*2) + LSL(HIGH_SPEED, 12*2), (*PA3, 6, 11 and 12 in high speed*)
       {}, (*push-pull*) {}, (*no pullup nor pulldown*)
-      LSL(SYSTEM.VAL(SET, 14), 3*4) + LSL(SYSTEM.VAL(SET, 14), 4*4) + LSL(SYSTEM.VAL(SET, 14), 6*4), (*PA3, 4 and 6 in AF14*)
-      LSL(SYSTEM.VAL(SET, 14), 11 MOD 8*4) + LSL(SYSTEM.VAL(SET, 14), 12 MOD 8*4)); (*PA 11 and 12 in AF14*)
+      LSL(TOSET(14), 3*4) + LSL(TOSET(14), 4*4) + LSL(TOSET(14), 6*4), (*PA3, 4 and 6 in AF14*)
+      LSL(TOSET(14), 11 MOD 8*4) + LSL(TOSET(14), 12 MOD 8*4)); (*PA 11 and 12 in AF14*)
     configureGPIO(GPIOB, maskB_1b, maskB_2b, maskB_4bl, maskB_4bh,
       LSL(AF_MODE, 0*2) + LSL(AF_MODE, 1*2) + LSL(AF_MODE, 8*2) + LSL(AF_MODE, 9*2) + LSL(AF_MODE, 10*2) + LSL(AF_MODE, 11*2),
       LSL(HIGH_SPEED, 0*2) + LSL(HIGH_SPEED, 1*2) + LSL(HIGH_SPEED, 8*2) + LSL(HIGH_SPEED, 9*2) + LSL(HIGH_SPEED, 10*2) + LSL(HIGH_SPEED, 11*2),
       {}, (*push-pull*) {}, (*no pullup nor pulldown*)
-      LSL(SYSTEM.VAL(SET, 9), 0*4) + LSL(SYSTEM.VAL(SET, 9), 1*4), (*PB0 and 1 in AF9*)
-      LSL(SYSTEM.VAL(SET, 14), 8 MOD 8*4) + LSL(SYSTEM.VAL(SET, 14), 9 MOD 8*4) +
-        LSL(SYSTEM.VAL(SET, 14), 10 MOD 8*4) + LSL(SYSTEM.VAL(SET, 14), 11 MOD 8*4)); (*PB8, 9, 10 and 11 in AF14*)
+      LSL(TOSET(9), 0*4) + LSL(TOSET(9), 1*4), (*PB0 and 1 in AF9*)
+      LSL(TOSET(14), 8 MOD 8*4) + LSL(TOSET(14), 9 MOD 8*4) +
+        LSL(TOSET(14), 10 MOD 8*4) + LSL(TOSET(14), 11 MOD 8*4)); (*PB8, 9, 10 and 11 in AF14*)
     configureGPIO(GPIOC, maskC_1b, maskC_2b, maskC_4bl, {},
       LSL(AF_MODE, 6*2) + LSL(AF_MODE, 7*2), LSL(HIGH_SPEED, 6*2) + LSL(HIGH_SPEED, 7*2),
       {}, (*push-pull*) {}, (*no pullup nor pulldown*)
-      LSL(SYSTEM.VAL(SET, 14), 6*4) + LSL(SYSTEM.VAL(SET, 14), 7*4), {});
+      LSL(TOSET(14), 6*4) + LSL(TOSET(14), 7*4), {});
     configureGPIO(GPIOD, {3}, LSL(MASK2, 3*2), LSL(MASK4, 3*4), {}, LSL(AF_MODE, 3*2), LSL(HIGH_SPEED, 3*2),
       {}, (*push-pull*) {}, (*no pullup nor pulldown*)
-      LSL(SYSTEM.VAL(SET, 14), 3*4), {});
+      LSL(TOSET(14), 3*4), {});
     configureGPIO(GPIOG, maskG_1b, maskG_2b, maskG_4bl, maskG_4bh,
       LSL(AF_MODE, 6*2) + LSL(AF_MODE, 10*2) + LSL(AF_MODE, 11*2) + LSL(AF_MODE, 12*2),
       LSL(HIGH_SPEED, 6*2) + LSL(HIGH_SPEED, 10*2) + LSL(HIGH_SPEED, 11*2) + LSL(HIGH_SPEED, 12*2),
       {}, {},
-      LSL(SYSTEM.VAL(SET, 14), 6*4),
-      LSL(SYSTEM.VAL(SET, 9), 10 MOD 8*4) + LSL(SYSTEM.VAL(SET, 14),  11 MOD 8*4) + LSL(SYSTEM.VAL(SET, 9),  12 MOD 8*4))
+      LSL(TOSET(14), 6*4),
+      LSL(TOSET(9), 10 MOD 8*4) + LSL(TOSET(14),  11 MOD 8*4) + LSL(TOSET( 9),  12 MOD 8*4))
   END Display_InitGPIOs;
 
   PROCEDURE initGPIOs; (*Initialize GPIOs not associated to an hardware module*)
@@ -709,7 +709,7 @@ MODULE BSP; (*CS 06.03.24 STM32F429I-DISCO Oberon base board abstraction*)
     (*PA0 as blue push button, PA5 and 7 as LEDs 3 and 4*)
     configureGPIO(GPIOA, maskA_1b, maskA_2b, {}, {}, LSL(OUTPUT_MODE, 5*2) + LSL(OUTPUT_MODE, 7*2), {}, {}, {}, {}, {});
     SYSTEM.GET(SYSCFG_BASE + EXTI_CR1 + B1Pin DIV 4*4, reg); (*blue push button (PA0) generates interrupt at rising*)
-    SYSTEM.PUT(SYSCFG_BASE + EXTI_CR1 + B1Pin DIV 4*4, reg - {B1Pin MOD 4*4..B1Pin MOD 4*4+3} + LSL(SYSTEM.VAL(SET, 0), B1Pin MOD 4*4)); 
+    SYSTEM.PUT(SYSCFG_BASE + EXTI_CR1 + B1Pin DIV 4*4, reg - {B1Pin MOD 4*4..B1Pin MOD 4*4+3} + LSL(TOSET(0), B1Pin MOD 4*4)); 
     (*EXTI 0 now connected to GPIOA*)
     SYSTEM.GET(EXTI_BASE + RTSR, reg); SYSTEM.PUT(EXTI_BASE + RTSR, reg + {B1Pin});
     SYSTEM.GET(EXTI_BASE + EMR, reg); SYSTEM.PUT(EXTI_BASE + EXTI_IMR, reg + {B1Pin});
