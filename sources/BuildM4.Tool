@@ -18,9 +18,11 @@ OM4X.LoadEF Modules.efb OM4L.CompareEF Modules.efb
 OM4Tool.DecBin Modules.efb ~
 
 Commands for generation of outer core
-OM4P.Compile PS2.Mod/s InputAzerty.Mod/s Display.Mod/s Viewers.Mod/s Fonts.Mod/s Texts.Mod/s
-  Oberon.Mod/s MenuViewers.Mod/s TextFrames.Mod/s System.Mod/s Edit.Mod/s
-  CRC32.Mod/s SCC.Mod/s Net.Mod/s OnStartup.Mod/s ~
+Oberon.Batch
+  OM4P.Compile PS2.Mod/s InputAzerty.Mod/s Display.Mod/s Viewers.Mod/s Fonts.Mod/s Texts.Mod/s~
+  OM4P.Compile Oberon.Mod/s MenuViewers.Mod/s TextFrames.Mod/s System.Mod/s Edit.Mod/s~
+  OM4P.Compile CRC32.Mod/s SCC.Mod/s Net.Mod/s OnStartup.Mod/s ~
+~
 ** optional **
 OM4L.LinkEF System ~
 OM4X.LoadEF System.efb OM4L.CompareEF System.efb
@@ -36,14 +38,16 @@ Commands for generation of the compiler
 OM4P.Compile FLASH.Mod/s OM4S.Mod/s OM4B.Mod/s OM4A.Mod/s OM4G.Mod/s OM4P.Mod/s
   OM4X.Mod/s OM4L.Mod/s OM4D.Mod/s OM4Tool.Mod/s StackTrace.Mod/s ~
 ** optional **
-OM4L.LinkEF Modules System Edit OnStartup Image OM4L OM4P ~
+OM4L.LinkEF System Edit OnStartup Image OM4L OM4P ~
 OM4X.LoadEF OM4P.efb OM4L.CompareEF OM4P.efb
 OM4Tool.DecBin OM4P.efb ~
 
-USB
-OM4L.LinkEF Modules System Edit OnStartup Image OM4L OM4P USB USBDMTPOberon ~
+USB and Hash utility
+OM4P.Compile UTHash2.Mod~
+OM4L.LinkEF System Edit OnStartup Image OM4L OM4P UTHash2 USB USBDMTPOberon ~
 OM4X.LoadEF USBDMTPOberon.efb OM4L.CompareEF USBDMTPOberon.efb
 OM4Tool.DecBin USBDMTPOberon.efb ~
+Edit.Open USBDMTPOberon.efb.txt
 
 Commands for generation of graphic system
 OM4P.Compile Graphics.Mod/s GraphicFrames.Mod/s Draw.Mod/s Rectangles.Mod/s Curves.Mod/s
