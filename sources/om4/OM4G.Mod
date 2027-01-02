@@ -1320,22 +1320,25 @@ MODULE OM4G; (* N.Wirth, 16.4.2016 / 4.4.2017 / 31.5.2019  Oberon compiler;
     VAR op, op2, zr, vl, vs, ofs: INTEGER;
   BEGIN (*frame = 0*)
     IF upordown = 0 THEN op := A.ADD; op2 := A.ADc ELSE op := A.SUB; op2 := A.SBc END ;
-    IF x.type = B.byteType THEN vl := A.LDRB; vs := A.STRB ELSE vl := A.LDR; vs := A.STR END ;
+    IF x.type = B.byteType THEN vl := A.LDRB; vs := A.STRB
+    ELSIF x.type = B.halfwordType THEN vl := A.LDRH; vs := A.STRH
+    ELSE vl := A.LDR; vs := A.STR
+    END ;
     IF y.type.form = B.NoTyp THEN y.type := B.intType; y.mode := B.Const; y.a := 1 END ;
     convertInt(y, x.type);
     IF (x.mode = B.Var) & (x.r > 0) THEN zr := RH;
       IF isLongint(x.type) THEN dincR; A.encDMemImm32(mcode, A.LDRD, zr, zr+1, SP, RH, x.a)
       ELSE incR; A.encMemImm32(mcode, vl, zr, SP, RH, x.a)
       END; doInc(x, y, op, op2, zr, vl, vs);
-      IF isLongint(x.type) THEN A.encDMemImm32(mcode, A.STRD, zr, zr+1, SP, RH, x.a); DEC(RH, 2)
-      ELSE A.encMemImm32(mcode, vs, zr, SP, RH, x.a); DEC(RH)
+      IF isLongint(x.type) THEN A.encDMemImm32(mcode, A.STRD, zr, zr+1, SP, zr+2, x.a); DEC(RH, 2)
+      ELSE A.encMemImm32(mcode, vs, zr, SP, zr+1, x.a); DEC(RH)
       END
     ELSE IF x.mode = RegI THEN ofs := x.a ELSE loadAdr(x); ofs := 0 END; zr := RH; incR;
       IF isLongint(x.type) THEN incR; A.encDMemImm32(mcode, A.LDRD, zr, zr+1, x.r, RH, ofs)
       ELSE A.encMemImm32(mcode, vl, zr, x.r, RH, ofs)
       END; doInc(x, y, op, op2, zr, vl, vs);
-      IF isLongint(x.type) THEN A.encDMemImm32(mcode, A.STRD, zr, zr+1, x.r, RH+2, ofs); DEC(RH, 3)
-      ELSE A.encMemImm32(mcode, vs, zr, x.r, RH, ofs); DEC(RH, 2)
+      IF isLongint(x.type) THEN A.encDMemImm32(mcode, A.STRD, zr, zr+1, x.r, zr+2, ofs); DEC(RH, 3)
+      ELSE A.encMemImm32(mcode, vs, zr, x.r, zr+1, ofs); DEC(RH, 2)
       END
     END
   END Increment;

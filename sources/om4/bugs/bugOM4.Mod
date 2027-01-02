@@ -1,272 +1,224 @@
 MODULE bugOM4;
-  IMPORT SYSTEM, UT := UTHash2, Log := SystemLog;
+  IMPORT SYSTEM, Log := SystemLog;
 
-  TYPE MyItemDesc = RECORD(UT.IntItemDesc) c: CHAR END;
-    MyItem = POINTER TO MyItemDesc;
-
-  VAR h: UT.Hash;
-
-  PROCEDURE NewInt(): UT.Item;
-    VAR n!: MyItem;
-  BEGIN NEW(n)
-    RETURN n
-  END NewInt;
-
-  PROCEDURE ClearInt(i: UT.Item);
-  BEGIN CLEAR(i(MyItem)^)
-  END ClearInt;
-
-  PROCEDURE ShowTagR(i: UT.ItemDesc);
-    VAR tag: INTEGER;
-  BEGIN SYSTEM.GET(SYSTEM.ADR(tag) - 4, tag); Log.DebugHex("tag UT.ItemDesc", tag)
-  END ShowTagR;
-
-  PROCEDURE ShowTag(i: UT.Item);
-    VAR tag: INTEGER;
-  BEGIN SYSTEM.GET(ORD(i) - 8, tag); Log.DebugHex("tag UT.Item", tag);
-    ShowTagR(i^)
-  END ShowTag;
+  TYPE HA = ARRAY 125*125 OF HALFWORD;
 
   PROCEDURE p*;
-    VAR i!: MyItem; t!: UT.Item; k!: MyItemDesc;
-  BEGIN
-    t := UT.NewItem(h); i := t(MyItem); ShowTag(i); ShowTagR(i^);
-    i.key := 1; i.c := "a"; UT.Add(h, i);
-    t := UT.NewItem(h); i := t(MyItem); i.key := 0; i.c := "b"; UT.Add(h, i);
-    t := UT.NewItem(h); i := t(MyItem); i.key := -1; i.c := "c"; UT.Add(h, i);
-    k.key := -1; t := UT.Find(h, k); Log.DebugChar("c-1", t(MyItem).c);
+    VAR ha: HA; r, i: INTEGER;
+  BEGIN r := 0; ha[0] := 0FFFEH; ha[1] := 10; ha[2] := 0FFFEH;
+    Log.DebugInt("r0", r, 1); i := 1;     Log.DebugInt("ha[i]", ha[i], 1);
+    INC(r, ha[i]); Log.DebugInt("r", r, 1)
   END p;
 
-BEGIN UT.InitIntHash(h, NewInt, ClearInt)
+  PROCEDURE q*;
+    VAR ha: HA; r, i: INTEGER;
+  BEGIN
+    i := SYSTEM.REG(13); Log.DebugHex("SP", i);
+    Log.DebugHex("@r", SYSTEM.ADR(r));
+    Log.DebugHex("@ first ha item", SYSTEM.ADR(ha[0]));
+    Log.DebugHex("@ last ha item", SYSTEM.ADR(ha[LEN(HA) - 1]));
+  END q;
+
+  PROCEDURE r*;
+    VAR ha: ARRAY 5 OF HALFWORD; r, i: INTEGER;
+  BEGIN r := 0; ha[0] := 0FFFEH; ha[1] := 10; ha[2] := 0FFFEH;
+    Log.DebugInt("r0", r, 1); i := 1;     Log.DebugInt("ha[i]", ha[i], 1);
+    INC(r, ha[i]); Log.DebugInt("r", r, 1)
+  END r;
+
 END bugOM4.
 
 Oberon.Batch
   OM4P.Compile bugOM4.Mod/s~
-  System.Free bugOM4 UTHash2~
+  System.Free bugOM4~
 ~
 
+bugOM4.q
+SP =  10008408
+@r =  1000FE20
+@ first ha item =  1000840C
+@ last ha item =  1000FE1C
+
 bugOM4.p
-tag UT.Item =  D021B150
-tag UT.ItemDesc =  D021B150
-tag UT.ItemDesc =  D021B150
+r0 = 0
+ha[i] = 10
+r = 10
+
+bugOM4.r
+r0 = 0
+ha[i] = 10
+r = 10
 
 OM4Tool.DecObj bugOM4.m4c
 decode bugOM4.m4c
-bugOM4 438B51FB   2    764
+bugOM4 38EE8E28   2    624
 imports:
-	UTHash2 147C7898
 	SystemLog 010F4765
 	Math 7B5147FE
 type descriptors
- 00000020 01003001 00000001 FFFFFFFF 0000000C 00000008 00000004 00000000 FFFFFFFF
+
 strings
-tag UT.ItemDesc|tag UT.Item|c-1|
-data    28
+r0||ha[i]|||r|||SP||@r||@ first ha item|@ last ha item||r0||ha[i]|||r|||
+data     0
 code
 commands:
-	p 000000A4
+	p 00000000
+	q 000000D4
+	r 00000148
 entries
- 00000216 000000A4
+ 000001D8 00000000 000000D4 00000148
 pointer refs
-     8     4     0
-fixP =  00000230
-fixV =  00000218
-fixC =  00000220
-fixT =  00000002
-entry =  00000216
- 00000000       231	     B081	SUB SP SP #4
- 00000002       231	     B500	PUSH LR
- 00000004       248	     A801	ADD R0 SP #4
- 00000006       248	 10000003	MOV R1 lower 16-bits base(0), next at  00000000
- 0000000A       248	 00000000	MOVT R1 higher 16-bits const + 0
- 0000000E       248	     DF00	SVC #0
- 00000010       259	     9801	LDR R0 [ SP + 4 ]
- 00000012       259	 F85DEB04	LDR LR [ SP ] + 4
- 00000016       259	     B001	ADD SP SP #4
- 00000018       259	     4770	BX LR
- 0000001A       308	     B401	PUSH R0
- 0000001C       308	     B500	PUSH LR
- 0000001E       328	     9801	LDR R0 [ SP + 4 ]
- 00000020       328	     2800	CMP R0 #0
- 00000022       328	     D00A	BEQ #20, goes to  0000003A
- 00000024       328	 F8501C08	LDR R1 [ R0 -  8 ]
- 00000028       328	     6889	LDR R1 [ R1 + 8 ]
- 0000002A       328	 20000012	MOV R2 lower 16-bits base(0), next at  00000006
- 0000002E       328	 00000000	MOVT R2 higher 16-bits const + 0
- 00000032       328	     428A	CMP R2 R1
- 00000034       328	     BF18	IT NE
- 00000036       328	 EC002482	TrapNE 2 at pos 328
- 0000003A       334	     2106	MOVS R1 #6
- 0000003C       334	     2200	MOVS R2 #0
- 0000003E       334	 F8402B04	STR R2 [ R0 ] + 4
- 00000042       334	     1E49	SUBS R1 R1 #1
- 00000044       334	     D1FB	BNE #-10, goes to  0000003E
- 00000046       334	 F85DEB04	LDR LR [ SP ] + 4
- 0000004A       334	     B001	ADD SP SP #4
- 0000004C       334	     4770	BX LR
- 0000004E       411	     B081	SUB SP SP #4
- 00000050       411	     B403	PUSH R0 R1
- 00000052       411	     B500	PUSH LR
- 00000054       444	     A803	ADD R0 SP #12
- 00000056       447	     1F00	SUBS R0 R0 #4
- 00000058       453	     6800	LDR R0 [ R0 + 0 ]
- 0000005A       453	     9003	STR R0 [ SP + 12 ]
- 0000005C       485	 00000019	MOV R0 lower 16-bits base(0), next at  0000002A
- 00000060       485	 00000024	MOVT R0 higher 16-bits const + 36
- 00000064       485	     2110	MOVS R1 #16
- 00000066       490	     9A03	LDR R2 [ SP + 12 ]
- 00000068       494	 20100034	BL Mod(  2) proc(1)
- 0000006C       494	 F85DEB04	LDR LR [ SP ] + 4
- 00000070       494	     B003	ADD SP SP #12
- 00000072       494	     4770	BX LR
- 00000074       566	     B081	SUB SP SP #4
- 00000076       566	     B401	PUSH R0
- 00000078       566	     B500	PUSH LR
- 0000007A       590	     9801	LDR R0 [ SP + 4 ]
- 0000007C       593	     3808	SUBS R0 R0 #8
- 0000007E       599	     6800	LDR R0 [ R0 + 0 ]
- 00000080       599	     9002	STR R0 [ SP + 8 ]
- 00000082       627	 00000013	MOV R0 lower 16-bits base(0), next at  0000005C
- 00000086       627	 00000034	MOVT R0 higher 16-bits const + 52
- 0000008A       627	     210C	MOVS R1 #12
- 0000008C       632	     9A02	LDR R2 [ SP + 8 ]
- 0000008E       633	 20100013	BL Mod(  2) proc(1)
- 00000092       650	     9801	LDR R0 [ SP + 4 ]
- 00000094       650	 F8501C08	LDR R1 [ R0 -  8 ]
- 00000098       654	 F7FFFFD9	BL #-78, goes to  0000004E
- 0000009C       654	 F85DEB04	LDR LR [ SP ] + 4
- 000000A0       654	     B002	ADD SP SP #8
- 000000A2       654	     4770	BX LR
- 000000A4       735	     B088	SUB SP SP #32
- 000000A6       735	     B500	PUSH LR
- 000000A8       762	 00000054	MOV R0 lower 16-bits base(0), next at  00000000
- 000000AC       762	 00000000	MOVT R0 higher 16-bits var + 0
- 000000B0       762	 11000017	MOV R1 lower 16-bits base(1), next at  00000082
- 000000B4       762	 00000002	MOVT R1 higher 16-bits const(2)
- 000000B8       763	 10700015	BL Mod(  1) proc(7)
- 000000BC       763	     9002	STR R0 [ SP + 8 ]
- 000000BE       778	     9802	LDR R0 [ SP + 8 ]
- 000000C0       778	     2800	CMP R0 #0
- 000000C2       778	     D00A	BEQ #20, goes to  000000DA
- 000000C4       778	 F8501C08	LDR R1 [ R0 -  8 ]
- 000000C8       778	     6889	LDR R1 [ R1 + 8 ]
- 000000CA       778	 2000000D	MOV R2 lower 16-bits base(0), next at  000000B0
- 000000CE       778	 00000000	MOVT R2 higher 16-bits const + 0
- 000000D2       778	     428A	CMP R2 R1
- 000000D4       778	     BF18	IT NE
- 000000D6       778	 EC0060A2	TrapNE 2 at pos 778
- 000000DA       779	     9001	STR R0 [ SP + 4 ]
- 000000DC       790	     9801	LDR R0 [ SP + 4 ]
- 000000DE       791	 F7FFFFC9	BL #-110, goes to  00000074
- 000000E2       804	     9801	LDR R0 [ SP + 4 ]
- 000000E4       804	 F8501C08	LDR R1 [ R0 -  8 ]
- 000000E8       805	 F7FFFFB1	BL #-158, goes to  0000004E
- 000000EC       813	     9801	LDR R0 [ SP + 4 ]
- 000000EE       821	     2101	MOVS R1 #1
- 000000F0       821	     6101	STR R1 [ R0 + 16 ]
- 000000F2       825	     9801	LDR R0 [ SP + 4 ]
- 000000F4       833	     2161	MOVS R1 #97
- 000000F6       833	     7501	STRB R1 [ R0 + 20 ]
- 000000F8       843	 00000028	MOV R0 lower 16-bits base(0), next at  000000A8
- 000000FC       843	 00000000	MOVT R0 higher 16-bits var + 0
- 00000100       843	 1100001B	MOV R1 lower 16-bits base(1), next at  000000CA
- 00000104       843	 00000002	MOVT R1 higher 16-bits const(2)
- 00000108       846	     9A01	LDR R2 [ SP + 4 ]
- 0000010A       847	 11200029	BL Mod(  1) proc(18)
- 0000010E       870	 0000000B	MOV R0 lower 16-bits base(0), next at  000000F8
- 00000112       870	 00000000	MOVT R0 higher 16-bits var + 0
- 00000116       870	 1100000B	MOV R1 lower 16-bits base(1), next at  00000100
- 0000011A       870	 00000002	MOVT R1 higher 16-bits const(2)
- 0000011E       871	 1070000A	BL Mod(  1) proc(7)
- 00000122       871	     9002	STR R0 [ SP + 8 ]
- 00000124       886	     9802	LDR R0 [ SP + 8 ]
- 00000126       886	     2800	CMP R0 #0
- 00000128       886	     D00A	BEQ #20, goes to  00000140
- 0000012A       886	 F8501C08	LDR R1 [ R0 -  8 ]
- 0000012E       886	     6889	LDR R1 [ R1 + 8 ]
- 00000130       886	 2000000D	MOV R2 lower 16-bits base(0), next at  00000116
- 00000134       886	 00000000	MOVT R2 higher 16-bits const + 0
- 00000138       886	     428A	CMP R2 R1
- 0000013A       886	     BF18	IT NE
- 0000013C       886	 EC006762	TrapNE 2 at pos 886
- 00000140       887	     9001	STR R0 [ SP + 4 ]
- 00000142       891	     9801	LDR R0 [ SP + 4 ]
- 00000144       899	     2100	MOVS R1 #0
- 00000146       899	     6101	STR R1 [ R0 + 16 ]
- 00000148       903	     9801	LDR R0 [ SP + 4 ]
- 0000014A       911	     2162	MOVS R1 #98
- 0000014C       911	     7501	STRB R1 [ R0 + 20 ]
- 0000014E       921	 00000020	MOV R0 lower 16-bits base(0), next at  0000010E
- 00000152       921	 00000000	MOVT R0 higher 16-bits var + 0
- 00000156       921	 11000013	MOV R1 lower 16-bits base(1), next at  00000130
- 0000015A       921	 00000002	MOVT R1 higher 16-bits const(2)
- 0000015E       924	     9A01	LDR R2 [ SP + 4 ]
- 00000160       925	 11200021	BL Mod(  1) proc(18)
- 00000164       948	 0000000B	MOV R0 lower 16-bits base(0), next at  0000014E
- 00000168       948	 00000000	MOVT R0 higher 16-bits var + 0
- 0000016C       948	 1100000B	MOV R1 lower 16-bits base(1), next at  00000156
- 00000170       948	 00000002	MOVT R1 higher 16-bits const(2)
- 00000174       949	 1070000A	BL Mod(  1) proc(7)
- 00000178       949	     9002	STR R0 [ SP + 8 ]
- 0000017A       964	     9802	LDR R0 [ SP + 8 ]
- 0000017C       964	     2800	CMP R0 #0
- 0000017E       964	     D00A	BEQ #20, goes to  00000196
- 00000180       964	 F8501C08	LDR R1 [ R0 -  8 ]
- 00000184       964	     6889	LDR R1 [ R1 + 8 ]
- 00000186       964	 2000000D	MOV R2 lower 16-bits base(0), next at  0000016C
- 0000018A       964	 00000000	MOVT R2 higher 16-bits const + 0
- 0000018E       964	     428A	CMP R2 R1
- 00000190       964	     BF18	IT NE
- 00000192       964	 EC007442	TrapNE 2 at pos 964
- 00000196       965	     9001	STR R0 [ SP + 4 ]
- 00000198       969	     9801	LDR R0 [ SP + 4 ]
- 0000019A       978	 F05F31FF	MOVS R1 #-1
- 0000019E       978	     6101	STR R1 [ R0 + 16 ]
- 000001A0       982	     9801	LDR R0 [ SP + 4 ]
- 000001A2       990	     2163	MOVS R1 #99
- 000001A4       990	     7501	STRB R1 [ R0 + 20 ]
- 000001A6      1000	 00000021	MOV R0 lower 16-bits base(0), next at  00000164
- 000001AA      1000	 00000000	MOVT R0 higher 16-bits var + 0
- 000001AE      1000	 11000014	MOV R1 lower 16-bits base(1), next at  00000186
- 000001B2      1000	 00000002	MOVT R1 higher 16-bits const(2)
- 000001B6      1003	     9A01	LDR R2 [ SP + 4 ]
- 000001B8      1004	 11200022	BL Mod(  1) proc(18)
- 000001BC      1021	 F05F30FF	MOVS R0 #-1
- 000001C0      1021	     9007	STR R0 [ SP + 28 ]
- 000001C2      1037	 0000000E	MOV R0 lower 16-bits base(0), next at  000001A6
- 000001C6      1037	 00000000	MOVT R0 higher 16-bits var + 0
- 000001CA      1037	 1100000E	MOV R1 lower 16-bits base(1), next at  000001AE
- 000001CE      1037	 00000002	MOVT R1 higher 16-bits const(2)
- 000001D2      1040	     AA03	ADD R2 SP #12
- 000001D4      1040	 30000005	MOV R3 lower 16-bits base(0), next at  000001CA
- 000001D8      1040	 00000000	MOVT R3 higher 16-bits const + 0
- 000001DC      1041	 10500012	BL Mod(  1) proc(5)
- 000001E0      1041	     9002	STR R0 [ SP + 8 ]
- 000001E2      1062	 00000007	MOV R0 lower 16-bits base(0), next at  000001D4
- 000001E6      1062	 00000040	MOVT R0 higher 16-bits const + 64
- 000001EA      1062	     2104	MOVS R1 #4
- 000001EC      1072	     9A02	LDR R2 [ SP + 8 ]
- 000001EE      1072	     2A00	CMP R2 #0
- 000001F0      1072	     D00A	BEQ #20, goes to  00000208
- 000001F2      1072	 F8523C08	LDR R3 [ R2 -  8 ]
- 000001F6      1072	     689B	LDR R3 [ R3 + 8 ]
- 000001F8      1072	 4000000B	MOV R4 lower 16-bits base(0), next at  000001E2
- 000001FC      1072	 00000000	MOVT R4 higher 16-bits const + 0
- 00000200      1072	     429C	CMP R4 R3
- 00000202      1072	     BF18	IT NE
- 00000204      1072	 EC008302	TrapNE 2 at pos 1072
- 00000208      1075	     7D12	LDRB R2 [ R2 + 20 ]
- 0000020A      1076	 20400017	BL Mod(  2) proc(4)
- 0000020E      1080	 F85DEB04	LDR LR [ SP ] + 4
- 00000212      1080	     B008	ADD SP SP #32
- 00000214      1080	     4770	BX LR
- 00000216      1088	     B500	PUSH LR
- 00000218      1110	 0000002B	MOV R0 lower 16-bits base(0), next at  000001C2
- 0000021C      1110	 00000000	MOVT R0 higher 16-bits var + 0
- 00000220      1110	 11000014	MOV R1 lower 16-bits base(1), next at  000001F8
- 00000224      1110	 00000002	MOVT R1 higher 16-bits const(2)
- 00000228      1118	 F2AF222B	ADR R2 L 00000001
- 0000022C      1128	 F2AF2315	ADR R3 L 0000001B
- 00000230      1130	 10E00013	BL Mod(  1) proc(14)
- 00000234      1140	 F85DEB04	LDR LR [ SP ] + 4
- 00000238      1140	     4770	BX LR
+
+fixP =  000001CC
+fixV =  00000000
+fixC =  000001BA
+fixT =  00000000
+entry =  000001D8
+ 00000000       140	 F647201C	MOV R0 #31260
+ 00000004       140	 EBAD0D00	SUB SP SP R0 LSL #0
+ 00000008       140	     B500	PUSH LR
+ 0000000A       152	     2000	MOVS R0 #0
+ 0000000C       152	 F50D41E0	ADD R1 SP #28672
+ 00000010       152	 F8C10A18	STR R0 [ R1 + 2584 ]
+ 00000014       169	 F64F70FE	MOV R0 #65534
+ 00000018       169	 F8AD0004	STRH R0 [ SP + 4 ]
+ 0000001C       182	     200A	MOVS R0 #10
+ 0000001E       182	 F8AD0006	STRH R0 [ SP + 6 ]
+ 00000022       199	 F64F70FE	MOV R0 #65534
+ 00000026       199	 F8AD0008	STRH R0 [ SP + 8 ]
+ 0000002A       222	 00000015	MOV R0 lower 16-bits base(0), next at  00000000
+ 0000002E       222	 00000000	MOVT R0 higher 16-bits const + 0
+ 00000032       222	     2103	MOVS R1 #3
+ 00000034       225	 F50D43E0	ADD R3 SP #28672
+ 00000038       225	 F8D32A18	LDR R2 [ R3 + 2584 ]
+ 0000003C       225	 F34273C0	SBFX R3 R2 #31 #1
+ 00000040       228	     2401	MOVS R4 #1
+ 00000042       229	 10200021	BL Mod(  1) proc(2)
+ 00000046       237	     2001	MOVS R0 #1
+ 00000048       237	 F50D41E0	ADD R1 SP #28672
+ 0000004C       237	 F8C10A1C	STR R0 [ R1 + 2588 ]
+ 00000050       263	 00000013	MOV R0 lower 16-bits base(0), next at  0000002A
+ 00000054       263	 00000004	MOVT R0 higher 16-bits const + 4
+ 00000058       263	     2106	MOVS R1 #6
+ 0000005A       269	 F50D43E0	ADD R3 SP #28672
+ 0000005E       269	 F8D32A1C	LDR R2 [ R3 + 2588 ]
+ 00000062       269	 F6435309	MOV R3 #15625
+ 00000066       269	     429A	CMP R2 R3
+ 00000068       269	     BF28	IT CS
+ 0000006A       269	 EC0020D1	TrapCS 1 at pos 269
+ 0000006E       269	 EB0D0242	ADD R2 SP R2 LSL #1
+ 00000072       270	     8892	LDRH R2 [ R2 + 4 ]
+ 00000074       270	 F34273C0	SBFX R3 R2 #31 #1
+ 00000078       273	     2401	MOVS R4 #1
+ 0000007A       274	 1020001C	BL Mod(  1) proc(2)
+ 0000007E       291	 F50D41E0	ADD R1 SP #28672
+ 00000082       291	 F8D10A1C	LDR R0 [ R1 + 2588 ]
+ 00000086       291	 F6435109	MOV R1 #15625
+ 0000008A       291	     4288	CMP R0 R1
+ 0000008C       291	     BF28	IT CS
+ 0000008E       291	 EC002231	TrapCS 1 at pos 291
+ 00000092       291	 EB0D0040	ADD R0 SP R0 LSL #1
+ 00000096       293	 F50D42E0	ADD R2 SP #28672
+ 0000009A       293	 F8D21A18	LDR R1 [ R2 + 2584 ]
+ 0000009E       293	     8880	LDRH R0 [ R0 + 4 ]
+ 000000A0       293	     1809	ADDS R1 R1 R0
+ 000000A2       293	 F50D42E0	ADD R2 SP #28672
+ 000000A6       293	 F8C21A18	STR R1 [ R2 + 2584 ]
+ 000000AA       311	 0000002D	MOV R0 lower 16-bits base(0), next at  00000050
+ 000000AE       311	 0000000C	MOVT R0 higher 16-bits const + 12
+ 000000B2       311	     2102	MOVS R1 #2
+ 000000B4       314	 F50D43E0	ADD R3 SP #28672
+ 000000B8       314	 F8D32A18	LDR R2 [ R3 + 2584 ]
+ 000000BC       314	 F34273C0	SBFX R3 R2 #31 #1
+ 000000C0       317	     2401	MOVS R4 #1
+ 000000C2       321	 10200024	BL Mod(  1) proc(2)
+ 000000C6       321	 F85DEB04	LDR LR [ SP ] + 4
+ 000000CA       321	 F647201C	MOV R0 #31260
+ 000000CE       321	 EB0D0D00	ADD SP SP R0 LSL #0
+ 000000D2       321	     4770	BX LR
+ 000000D4       378	 F647201C	MOV R0 #31260
+ 000000D8       378	 EBAD0D00	SUB SP SP R0 LSL #0
+ 000000DC       378	     B500	PUSH LR
+ 000000DE       407	     4668	MOV R0 SP
+ 000000E0       407	 F50D41E0	ADD R1 SP #28672
+ 000000E4       407	 F8C10A1C	STR R0 [ R1 + 2588 ]
+ 000000E8       426	 0000001F	MOV R0 lower 16-bits base(0), next at  000000AA
+ 000000EC       426	 00000010	MOVT R0 higher 16-bits const + 16
+ 000000F0       426	     2103	MOVS R1 #3
+ 000000F2       429	 F50D43E0	ADD R3 SP #28672
+ 000000F6       429	 F8D32A1C	LDR R2 [ R3 + 2588 ]
+ 000000FA       430	 1010001C	BL Mod(  1) proc(1)
+ 000000FE       453	 0000000B	MOV R0 lower 16-bits base(0), next at  000000E8
+ 00000102       453	 00000014	MOVT R0 higher 16-bits const + 20
+ 00000106       453	     2103	MOVS R1 #3
+ 00000108       468	 F6472318	MOV R3 #31256
+ 0000010C       468	 EB0D0203	ADD R2 SP R3 LSL #0
+ 00000110       469	 1010000B	BL Mod(  1) proc(1)
+ 00000114       505	 0000000B	MOV R0 lower 16-bits base(0), next at  000000FE
+ 00000118       505	 00000018	MOVT R0 higher 16-bits const + 24
+ 0000011C       505	     2110	MOVS R1 #16
+ 0000011E       524	     AA01	ADD R2 SP #4
+ 00000120       525	 10100008	BL Mod(  1) proc(1)
+ 00000124       560	 00000008	MOV R0 lower 16-bits base(0), next at  00000114
+ 00000128       560	 00000028	MOVT R0 higher 16-bits const + 40
+ 0000012C       560	     210F	MOVS R1 #15
+ 0000012E       589	 F6472314	MOV R3 #31252
+ 00000132       589	 EB0D0203	ADD R2 SP R3 LSL #0
+ 00000136       590	 1010000B	BL Mod(  1) proc(1)
+ 0000013A       594	 F85DEB04	LDR LR [ SP ] + 4
+ 0000013E       594	 F647201C	MOV R0 #31260
+ 00000142       594	 EB0D0D00	ADD SP SP R0 LSL #0
+ 00000146       594	     4770	BX LR
+ 00000148       668	     B085	SUB SP SP #20
+ 0000014A       668	     B500	PUSH LR
+ 0000014C       680	     2000	MOVS R0 #0
+ 0000014E       680	     9004	STR R0 [ SP + 16 ]
+ 00000150       697	 F64F70FE	MOV R0 #65534
+ 00000154       697	 F8AD0004	STRH R0 [ SP + 4 ]
+ 00000158       710	     200A	MOVS R0 #10
+ 0000015A       710	 F8AD0006	STRH R0 [ SP + 6 ]
+ 0000015E       727	 F64F70FE	MOV R0 #65534
+ 00000162       727	 F8AD0008	STRH R0 [ SP + 8 ]
+ 00000166       750	 00000021	MOV R0 lower 16-bits base(0), next at  00000124
+ 0000016A       750	 00000038	MOVT R0 higher 16-bits const + 56
+ 0000016E       750	     2103	MOVS R1 #3
+ 00000170       753	     9A04	LDR R2 [ SP + 16 ]
+ 00000172       753	 F34273C0	SBFX R3 R2 #31 #1
+ 00000176       756	     2401	MOVS R4 #1
+ 00000178       757	 10200021	BL Mod(  1) proc(2)
+ 0000017C       765	     2001	MOVS R0 #1
+ 0000017E       765	     9005	STR R0 [ SP + 20 ]
+ 00000180       791	 0000000D	MOV R0 lower 16-bits base(0), next at  00000166
+ 00000184       791	 0000003C	MOVT R0 higher 16-bits const + 60
+ 00000188       791	     2106	MOVS R1 #6
+ 0000018A       797	     9A05	LDR R2 [ SP + 20 ]
+ 0000018C       797	     2A05	CMP R2 #5
+ 0000018E       797	     BF28	IT CS
+ 00000190       797	 EC0061D1	TrapCS 1 at pos 797
+ 00000194       797	 EB0D0242	ADD R2 SP R2 LSL #1
+ 00000198       798	     8892	LDRH R2 [ R2 + 4 ]
+ 0000019A       798	 F34273C0	SBFX R3 R2 #31 #1
+ 0000019E       801	     2401	MOVS R4 #1
+ 000001A0       802	 10200014	BL Mod(  1) proc(2)
+ 000001A4       819	     9805	LDR R0 [ SP + 20 ]
+ 000001A6       819	     2805	CMP R0 #5
+ 000001A8       819	     BF28	IT CS
+ 000001AA       819	 EC006331	TrapCS 1 at pos 819
+ 000001AE       819	 EB0D0040	ADD R0 SP R0 LSL #1
+ 000001B2       821	     9904	LDR R1 [ SP + 16 ]
+ 000001B4       821	     8880	LDRH R0 [ R0 + 4 ]
+ 000001B6       821	     1809	ADDS R1 R1 R0
+ 000001B8       821	     9104	STR R1 [ SP + 16 ]
+ 000001BA       839	 0000001D	MOV R0 lower 16-bits base(0), next at  00000180
+ 000001BE       839	 00000044	MOVT R0 higher 16-bits const + 68
+ 000001C2       839	     2102	MOVS R1 #2
+ 000001C4       842	     9A04	LDR R2 [ SP + 16 ]
+ 000001C6       842	 F34273C0	SBFX R3 R2 #31 #1
+ 000001CA       845	     2401	MOVS R4 #1
+ 000001CC       849	 10200016	BL Mod(  1) proc(2)
+ 000001D0       849	 F85DEB04	LDR LR [ SP ] + 4
+ 000001D4       849	     B005	ADD SP SP #20
+ 000001D6       849	     4770	BX LR
+ 000001D8       857	     B500	PUSH LR
+ 000001DA       867	 F85DEB04	LDR LR [ SP ] + 4
+ 000001DE       867	     4770	BX LR
